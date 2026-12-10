@@ -19,57 +19,64 @@ namespace // Just some globals cuz I am lazy and don't wanna pass a bunch of shi
 {
 const auto WHICH_POL  = pueo::pol::kVertical; // Build probability distribution based on the VPol skymap.
 const int  WHICH_PEAK = 0 % 3; // Center the probability distribution around this peak of the skymap.
-
-// const int RUN = 802, EVENT_NUMBER = 197894;
-// const TString PLOT_NAME("maybe_TD_lmao.png");
-
-const int RUN = 784, EVENT_NUMBER = 115752;
-const TString PLOT_NAME("maybe_LDB_lmao.png");
 }
 
 namespace{  // forward declarations of unimportant functions, implemented later
-pueo::EventSummary retrieve_one_event_summary();
+pueo::EventSummary retrieve_one_event_summary(int run, int event_number);
 pueo::UCorrelator::ProbabilityMap::Params specify_probability_map_settings();
 }
 
 
-void testMap() // This is the meat of this script; it makes and plots probability map
+void testMap() // This is the meat of this script; it makes 2 probability maps and combines them
 {
   TFile debug_file("debug_data.root","RECREATE"); 
   pueo::UCorrelator::ProbabilityMap::Params settings = specify_probability_map_settings();
-  pueo::UCorrelator::ProbabilityMap probability_map(&settings); 
+  // @todo: probably doesn't matter, but I should maybe check if two separate maps sharing the same setting
+  // this way would cause any issue.
+  pueo::UCorrelator::ProbabilityMap LDB_probability_map(&settings); 
+  pueo::UCorrelator::ProbabilityMap TD_probability_map(&settings); 
 
+  // A known LDB event: run 784, event 115752
+  pueo::EventSummary myLDBSummary = retrieve_one_event_summary(784, 115752);
   // Why do we need a separate payload_attitude object if the info is already in the EventSummary?
   // IDK but this design is annoying af lol
-  pueo::EventSummary mySummary = retrieve_one_event_summary();
-  pueo::nav::Attitude payload_attitude = mySummary.location.att();
+  pueo::nav::Attitude LDB_payload_attitude = myLDBSummary.location.att();
 
   // Use the info in the summary of this event (eg skymap peak location, snr, etc)
   // to build the probability map
-  probability_map.add(&mySummary, &payload_attitude, WHICH_POL, WHICH_PEAK, 1, &debug_file);
+  LDB_probability_map.add(&myLDBSummary, &LDB_payload_attitude, WHICH_POL, WHICH_PEAK, 1, &debug_file);
 
-  TCanvas c1("","", 1920, 1080);
-  probability_map.segmentationScheme()->Draw("mapcolz", probability_map.getProbSums(true)); 
-  c1.SaveAs(PLOT_NAME);
+  // Next, test the function that combines two maps.
+  // First, use a known Taylor Dome event to make another map
+  pueo::EventSummary myTDSummary = retrieve_one_event_summary(802, 197894);
+  pueo::nav::Attitude TD_payload_attitude = myTDSummary.location.att();
+  TD_probability_map.add(&myTDSummary, &TD_payload_attitude, WHICH_POL, WHICH_PEAK, 1, &debug_file);
+
+  LDB_probability_map.combineWith(TD_probability_map);
+
+  TCanvas c1("","", 1000, 1000);
+  bool normalized=true;
+  LDB_probability_map.segmentationScheme()->Draw("mapcolz", LDB_probability_map.getProbSums(normalized)); 
+  c1.SaveAs("TD_and_LDB_testmap.png");
 
   debug_file.cd(); 
-  probability_map.Write("map"); 
+  LDB_probability_map.Write("map"); 
 }
 
 
 namespace
 {
-pueo::EventSummary retrieve_one_event_summary()
+pueo::EventSummary retrieve_one_event_summary(int run, int event_number)
 {
   // Nothing fancy here
-  TFile myFile(Form("/work/rootified/eventSummaries/%d.root", RUN));
+  TFile myFile(Form("/work/rootified/eventSummaries/%d.root", run));
   TTree * myTree = myFile.Get<TTree>("eventTree");
   pueo::EventSummary * mySummary = nullptr;
 
   // Maybe we should just build the damn index when we make these summary files
   myTree->BuildIndex("eventNumber");
   myTree->SetBranchAddress("eventSummary", &mySummary);
-  myTree->GetEntryWithIndex(EVENT_NUMBER); 
+  myTree->GetEntryWithIndex(event_number); 
 
   // Making a stupid copy: not necessary but makes memory management easy :)
   pueo::EventSummary mySummaryCopy = *mySummary;
