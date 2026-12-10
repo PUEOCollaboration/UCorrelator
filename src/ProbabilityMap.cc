@@ -305,16 +305,16 @@ double pueo::UCorrelator::ProbabilityMap::overlap(const EventSummary * sum , con
 
     if (remove_self && mode == OVERLAP_MAXES &&  p_this == p_other) p_other = normalized ? max2_ps_norm[seg] : max2_ps[seg]; 
 
-    double danswer = (mode == OVERLAP_SUM_SQRTS ? sqrt(p_this) : p_this) * p_other; 
+    double ans_differential = (mode == OVERLAP_SUM_SQRTS ? sqrt(p_this) : p_this) * p_other; 
     
-    if (mode == OVERLAP_SQRT_SUMS || mode == OVERLAP_MAXES) danswer = sqrt(danswer); 
+    if (mode == OVERLAP_SQRT_SUMS || mode == OVERLAP_MAXES) ans_differential = sqrt(ans_differential); 
 
     if (remove_self &&  mode == OVERLAP_SUMS)
     {
-      danswer -= p_this; 
+      ans_differential -= p_this; 
     }
 
-    answer += danswer; 
+    answer += ans_differential; 
 
   }
 

@@ -174,10 +174,14 @@ public:
     OVERLAP_MAXES       //use maxes (emulating the old clustering style) 
   }; 
 
-  /** Check the overlap of a point with the probability map.
-         *  If the point is already in the probability map, remove_self_contribution should be true so that it won't count against itself. If you are checking a point not in the map already with the map, you should set it to false. 
-         */ 
-
+  /** @brief Check the overlap of a point (ie event) with the probability map.
+   *  Think quantum mechanics, or see [overlap integral](https://en.wikipedia.org/wiki/Orbital_overlap)
+   *  This is why it makes sense that we're using sqare roots of the probabilities (amplitudes in QM).
+   *
+   *  @note If the point is already in the probability map,
+   *  remove_self_contribution should be true so that it won't count against itself.
+   *  If you are checking a point not in the map already with the map, you should set it to false. 
+   */ 
   double overlap(const EventSummary * sum , const nav::Attitude * pat, 
                  pol::pol_t pol, int peak = 0, bool normalized = false, 
                  double weight = 1, 
